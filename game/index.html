@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternfall: Duel of the Nine Bells</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #fff6df;
+    --muted: #cdbfa3;
+    --gold: #ffc95e;
+    --ember: #ff7a45;
+    --tide: #4fd2e8;
+    --leaf: #8fe07a;
+    --star: #c9a7ff;
+    --panel: rgba(24, 18, 48, .88);
+    --panel2: rgba(38, 28, 74, .92);
+    --line: rgba(255, 201, 94, .45);
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 480px at 18% -10%, rgba(255, 140, 66, .35), transparent 60%),
+      radial-gradient(1000px 560px at 85% -12%, rgba(79, 210, 232, .28), transparent 60%),
+      radial-gradient(700px 500px at 50% 115%, rgba(201, 167, 255, .30), transparent 62%),
+      linear-gradient(180deg, #141033 0%, #1d1450 42%, #2a1650 72%, #180f38 100%);
+    overflow: hidden;
+  }
+  .stars, .stars2 {
+    position: fixed; inset: 0; pointer-events: none; opacity: .8;
+    background-image:
+      radial-gradient(2px 2px at 6% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 16% 32%, #ffe9b0 50%, transparent 51%),
+      radial-gradient(2px 2px at 28% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 42% 20%, #bfefff 50%, transparent 51%),
+      radial-gradient(2px 2px at 58% 10%, #fff 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 71% 28%, #ffe9b0 50%, transparent 51%),
+      radial-gradient(2px 2px at 84% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 94% 36%, #ffd6f2 50%, transparent 51%),
+      radial-gradient(1.8px 1.8px at 36% 44%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 64% 48%, #bfefff 50%, transparent 51%);
+  }
+  .stars2 { transform: translateY(70px) scaleX(-1); opacity: .45; }
+  .lantern-string {
+    position: fixed; left: 0; right: 0; top: -6px; height: 92px;
+    display: flex; justify-content: space-around; pointer-events: none; z-index: 1;
+  }
+  .lantern-string i {
+    width: 34px; height: 44px; border-radius: 46% 46% 48% 48%;
+    background: radial-gradient(circle at 50% 42%, #fff8d8 0 22%, var(--c, #ffb84d) 55%, rgba(0,0,0,.25) 105%);
+    box-shadow: 0 0 34px 8px var(--c, #ffb84d);
+    position: relative; animation: sway 4.6s ease-in-out infinite alternate;
+  }
+  .lantern-string i::before {
+    content: ""; position: absolute; left: 50%; top: -26px; width: 2px; height: 28px;
+    background: rgba(255, 233, 176, .7); transform: translateX(-50%);
+  }
+  .lantern-string i::after {
+    content: ""; position: absolute; left: 50%; bottom: -14px; width: 3px; height: 15px;
+    background: var(--gold); transform: translateX(-50%); border-radius: 2px;
+  }
+  @keyframes sway { from { transform: rotate(-3deg) translateY(0); } to { transform: rotate(3deg) translateY(5px); } }
+  #app {
+    position: relative; z-index: 2; height: 100vh;
+    display: grid; grid-template-columns: minmax(0, 1fr) 302px;
+    gap: 12px; padding: 10px 14px 10px;
+  }
+  #stage { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  header.hud {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(90deg, rgba(58, 32, 92, .95), rgba(24, 18, 58, .95));
+    border: 1px solid var(--line); border-radius: 14px; padding: 7px 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  header.hud .sigil { font-size: 30px; filter: drop-shadow(0 0 10px rgba(255,201,94,.9)); }
+  header.hud h1 { font-size: 25px; letter-spacing: .4px; color: #ffe9b0; white-space: nowrap; }
+  header.hud h1 small { display: block; font-size: 11.5px; letter-spacing: 2.6px; color: var(--muted); text-transform: uppercase; }
+  .hud-stats { margin-left: auto; display: flex; gap: 9px; align-items: stretch; }
+  .hud-stat {
+    background: rgba(10, 8, 32, .65); border: 1px solid rgba(255,201,94,.35);
+    border-radius: 10px; padding: 4px 12px; text-align: center; min-width: 86px;
+  }
+  .hud-stat b { display: block; font-size: 19px; color: #fff; line-height: 1.1; }
+  .hud-stat span { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); }
+  .bells { letter-spacing: 2px; font-size: 15px !important; }
+  .hero-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 6px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .portrait {
+    width: 58px; height: 58px; flex: 0 0 58px; border-radius: 50%;
+    border: 2px solid var(--gold); display: grid; place-items: center; font-size: 31px;
+    background: radial-gradient(circle at 50% 35%, #6b4bb0, #241653 72%);
+    box-shadow: 0 0 18px rgba(255,201,94,.45);
+  }
+  .portrait.enemy { background: radial-gradient(circle at 50% 35%, #8a3a5c, #33102e 72%); }
+  .hero-meta { min-width: 210px; }
+  .hero-meta .name { font-size: 19px; color: #ffe9b0; }
+  .hero-meta .title { font-size: 11.5px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--muted); }
+  .life-wrap { flex: 1; max-width: 430px; }
+  .life-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 3px; }
+  .life-label b { color: #fff; font-size: 15px; }
+  .life-bar { height: 15px; border-radius: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); overflow: hidden; }
+  .life-fill { height: 100%; border-radius: 9px; transition: width .45s ease; }
+  .life-fill.player { background: linear-gradient(90deg, #ff9d4d, #ffd95e, #9fe870); }
+  .life-fill.enemy { background: linear-gradient(90deg, #ff5d73, #ff9d4d); }
+  .energy { display: flex; gap: 3px; align-items: center; }
+  .energy i {
+    width: 15px; height: 21px; border-radius: 50% 50% 48% 48%;
+    background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.3);
+  }
+  .energy i.on { background: radial-gradient(circle at 50% 40%, #fff8d8, #ffb84d 70%); box-shadow: 0 0 9px #ffb84d; }
+  .energy-label { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .piles { display: flex; gap: 8px; margin-left: auto; }
+  .pile {
+    width: 54px; height: 66px; border-radius: 8px; text-align: center; padding-top: 7px;
+    background: linear-gradient(160deg, #4a2f86, #241653); border: 1px solid var(--line);
+    font-size: 19px; box-shadow: 3px 3px 0 rgba(0,0,0,.35);
+  }
+  .pile b { display: block; font-size: 16px; }
+  .pile span { font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+  .pile.discard { background: linear-gradient(160deg, #5c3350, #2c1530); }
+  .enemy-hand { display: flex; gap: 5px; align-items: center; }
+  .card-back {
+    width: 40px; height: 56px; border-radius: 7px; border: 1px solid var(--gold);
+    background:
+      radial-gradient(circle at 50% 42%, #ffe9b0 0 14%, transparent 15%),
+      repeating-linear-gradient(45deg, #3b256e 0 6px, #2a1854 6px 12px);
+    box-shadow: 0 4px 10px rgba(0,0,0,.45); display: grid; place-items: center; font-size: 18px;
+  }
+  .board {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    padding: 8px 12px; border-radius: 14px; position: relative;
+    background:
+      radial-gradient(600px 160px at 50% 50%, rgba(255,201,94,.14), transparent 70%),
+      linear-gradient(180deg, rgba(30, 22, 70, .82), rgba(18, 13, 46, .88));
+    border: 1px solid rgba(255,201,94,.32);
+  }
+  .board::before {
+    content: attr(data-label); position: absolute; top: -9px; left: 18px; padding: 0 9px;
+    font-size: 10.5px; letter-spacing: 2.2px; text-transform: uppercase; color: var(--gold);
+    background: #1d1450; border-radius: 6px;
+  }
+  .slot {
+    min-height: 142px; border-radius: 12px; border: 1.5px dashed rgba(255,233,176,.28);
+    background: rgba(8, 6, 28, .45); display: grid; place-items: center; color: rgba(255,246,223,.4);
+    font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; text-align: center; padding: 6px;
+  }
+  .slot.legal { border-color: var(--leaf); box-shadow: 0 0 0 2px rgba(143,224,122,.45), 0 0 22px rgba(143,224,122,.35); color: #dfffd2; cursor: pointer; }
+  .creature {
+    width: 100%; min-height: 142px; border-radius: 12px; padding: 7px 9px 6px; position: relative;
+    border: 2px solid var(--suit, #ffc95e); cursor: pointer; text-align: left; color: var(--ink);
+    background: linear-gradient(165deg, rgba(255,255,255,.16), rgba(0,0,0,.18) 45%), var(--cardbg, #3b256e);
+    box-shadow: 0 10px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35);
+    font-family: inherit; transition: transform .16s ease, box-shadow .16s ease;
+  }
+  .creature:hover { transform: translateY(-3px); }
+  .creature.ready { box-shadow: 0 0 0 2px rgba(143,224,122,.75), 0 0 26px rgba(143,224,122,.5), 0 10px 22px rgba(0,0,0,.5); }
+  .creature.selected { transform: translateY(-7px) scale(1.03); box-shadow: 0 0 0 3px #fff, 0 0 34px var(--gold), 0 14px 26px rgba(0,0,0,.55); }
+  .creature.targetable { box-shadow: 0 0 0 3px #ff5d73, 0 0 30px rgba(255,93,115,.75), 0 10px 22px rgba(0,0,0,.5); }
+  .creature.sleeping { filter: saturate(.55) brightness(.82); }
+  .creature .art { font-size: 37px; line-height: 1; text-align: center; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+  .creature .cname { font-size: 15.5px; font-weight: bold; color: #fff; text-align: center; margin-top: 2px; }
+  .creature .ctype { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; color: var(--muted); }
+  .creature .keywords { display: flex; gap: 4px; justify-content: center; margin-top: 4px; min-height: 17px; flex-wrap: wrap; }
+  .kw {
+    font-size: 10px; font-weight: bold; letter-spacing: .8px; text-transform: uppercase;
+    padding: 1px 7px; border-radius: 9px; background: rgba(0,0,0,.5); border: 1px solid var(--gold); color: #ffe9b0;
+  }
+  .stats { position: absolute; left: 8px; right: 8px; bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .atk, .hp {
+    min-width: 44px; height: 32px; border-radius: 16px; display: grid; place-items: center;
+    font-size: 16.5px; font-weight: bold; color: #20103a; border: 2px solid rgba(255,255,255,.8);
+    padding: 0 7px; white-space: nowrap;
+  }
+  .atk { background: radial-gradient(circle at 35% 30%, #fff3c4, #ffb84d 75%); }
+  .hp { background: radial-gradient(circle at 35% 30%, #ffd6dd, #ff5d73 78%); color: #fff; }
+  .hp.hurt { background: radial-gradient(circle at 35% 30%, #ffb3c0, #d81f45 78%); }
+  .cost-gem {
+    position: absolute; top: -9px; left: -7px; width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 18px; font-weight: bold; color: #10233a;
+    background: radial-gradient(circle at 35% 30%, #e8fbff, #4fd2e8 78%); border: 2px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,.5); z-index: 3;
+  }
+  .rarity { position: absolute; top: 6px; right: 8px; font-size: 12px; letter-spacing: 1px; }
+  .divider {
+    display: flex; align-items: center; gap: 14px; padding: 2px 6px;
+  }
+  .divider .rope { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--gold) 0 9px, transparent 9px 17px); opacity: .65; }
+  #turn-banner {
+    font-size: 17px; letter-spacing: 1px; color: #ffe9b0; background: rgba(10,8,32,.75);
+    border: 1px solid var(--line); padding: 5px 18px; border-radius: 20px; white-space: nowrap;
+    box-shadow: 0 0 20px rgba(255,201,94,.3);
+  }
+  #hint { font-size: 13.5px; color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.action {
+    font-family: inherit; cursor: pointer; border-radius: 12px; border: 1px solid #fff0c2;
+    background: linear-gradient(180deg, #ffd95e, #ff9d4d); color: #3a1c00; font-weight: bold;
+    padding: 10px 22px; font-size: 16.5px; box-shadow: 0 6px 18px rgba(255,157,77,.45);
+  }
+  button.action:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  button.action:disabled { filter: grayscale(.8) brightness(.6); cursor: default; box-shadow: none; }
+  button.ghost {
+    font-family: inherit; cursor: pointer; border-radius: 12px; padding: 9px 16px; font-size: 14.5px;
+    background: rgba(10,8,32,.7); color: var(--ink); border: 1px solid var(--line);
+  }
+  button.ghost:hover { border-color: var(--gold); color: #ffe9b0; }
+  #hand {
+    display: flex; gap: 9px; justify-content: center; align-items: flex-end;
+    min-height: 196px; padding: 4px 8px 2px;
+  }
+  .hand-card {
+    width: 152px; min-height: 192px; border-radius: 14px; padding: 8px 10px 7px; position: relative;
+    border: 2px solid var(--suit, #ffc95e); color: var(--ink); text-align: left; cursor: pointer;
+    background: linear-gradient(170deg, rgba(255,255,255,.2), rgba(0,0,0,.16) 42%), var(--cardbg, #3b256e);
+    box-shadow: 0 14px 28px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4);
+    font-family: inherit; transition: transform .16s ease, box-shadow .16s ease; flex: 0 1 152px;
+  }
+  .hand-card:hover { transform: translateY(-13px) scale(1.045); z-index: 5; }
+  .hand-card.selected { transform: translateY(-18px) scale(1.06); box-shadow: 0 0 0 3px #fff, 0 0 36px var(--gold), 0 18px 30px rgba(0,0,0,.6); z-index: 6; }
+  .hand-card.unaffordable { filter: saturate(.45) brightness(.72); }
+  .hand-card .art { font-size: 43px; text-align: center; line-height: 1.05; filter: drop-shadow(0 5px 9px rgba(0,0,0,.6)); }
+  .hand-card .cname { font-size: 16px; font-weight: bold; color: #fff; text-align: center; line-height: 1.12; min-height: 36px; display: grid; place-items: center; }
+  .hand-card .ctype { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; color: #ffe9b0; }
+  .hand-card .text { font-size: 12.3px; line-height: 1.32; color: #fff6df; text-align: center; margin-top: 4px; min-height: 42px; }
+  .hand-card .flavor { font-size: 10.8px; font-style: italic; color: rgba(255,246,223,.72); text-align: center; line-height: 1.25; }
+  .hand-card .key-hint {
+    position: absolute; top: 6px; right: 8px; width: 19px; height: 19px; border-radius: 5px;
+    background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.55); color: #fff;
+    font-size: 11.5px; display: grid; place-items: center;
+  }
+  aside#side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.42);
+  }
+  .panel h2 { font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  #log { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #log-lines { overflow-y: auto; font-size: 13.6px; line-height: 1.5; padding-right: 4px; }
+  #log-lines p { padding: 3px 0; border-bottom: 1px dotted rgba(255,233,176,.16); }
+  #log-lines p.good { color: #c9ffb8; }
+  #log-lines p.bad { color: #ffb3c0; }
+  #log-lines p.big { color: #ffe9b0; font-weight: bold; }
+  .reward-row { display: flex; justify-content: space-between; font-size: 13.8px; padding: 3px 0; }
+  .reward-row b { color: #ffe9b0; }
+  .legend-row { font-size: 13px; line-height: 1.45; padding: 2.5px 0; color: var(--muted); }
+  .legend-row b { color: var(--ink); }
+  #detail { font-size: 13.6px; line-height: 1.5; color: var(--muted); min-height: 66px; }
+  #detail b { color: #ffe9b0; font-size: 15px; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
+    background: radial-gradient(800px 500px at 50% 38%, rgba(90, 52, 150, .55), rgba(8, 5, 28, .88) 75%);
+    padding: 24px;
+  }
+  .overlay.show { display: grid; }
+  .overlay-card {
+    max-width: 760px; width: 100%; text-align: center; border-radius: 22px; padding: 38px 48px 34px;
+    background: linear-gradient(170deg, rgba(58,38,110,.97), rgba(22,15,56,.98));
+    border: 2px solid var(--gold); box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 60px rgba(255,201,94,.35);
+  }
+  .overlay-card .big-art { font-size: 84px; line-height: 1; filter: drop-shadow(0 0 26px rgba(255,201,94,.85)); }
+  .overlay-card h1 { font-size: 52px; color: #ffe9b0; margin: 8px 0 2px; letter-spacing: .5px; }
+  .overlay-card .sub { letter-spacing: 4px; text-transform: uppercase; font-size: 14px; color: var(--muted); }
+  .overlay-card p.story { font-size: 17.5px; line-height: 1.6; color: var(--ink); margin: 18px auto 6px; max-width: 600px; }
+  .overlay-card .rules { text-align: left; margin: 14px auto; max-width: 600px; font-size: 15.5px; line-height: 1.65; color: var(--muted); }
+  .overlay-card .rules b { color: #ffe9b0; }
+  .overlay-btns { display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+  .overlay-btns .action { font-size: 19px; padding: 13px 34px; }
+  .overlay-btns .ghost { font-size: 16px; padding: 12px 24px; }
+  .prize-strip { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .prize-strip span {
+    background: rgba(10,8,32,.65); border: 1px solid var(--line); border-radius: 20px;
+    padding: 5px 15px; font-size: 14px; color: #ffe9b0;
+  }
+  .dmg-float {
+    position: fixed; z-index: 30; font-size: 30px; font-weight: bold; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8); animation: floatUp 1.05s ease-out forwards;
+  }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-58px) scale(1.25); } }
+  .shake { animation: shake .38s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  @media (max-width: 1100px) {
+    #app { grid-template-columns: minmax(0, 1fr); }
+    aside#side { display: none; }
+    .hand-card { width: 128px; }
+  }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="stars2"></div>
+<div class="lantern-string" aria-hidden="true">
+  <i style="--c:#ffb84d"></i><i style="--c:#4fd2e8"></i><i style="--c:#ff7a9e"></i>
+  <i style="--c:#8fe07a"></i><i style="--c:#c9a7ff"></i><i style="--c:#ffb84d"></i>
+  <i style="--c:#4fd2e8"></i><i style="--c:#ff7a9e"></i><i style="--c:#8fe07a"></i>
+  <i style="--c:#c9a7ff"></i><i style="--c:#ffb84d"></i><i style="--c:#4fd2e8"></i>
+</div>
+
+<div id="app">
+  <main id="stage">
+    <header class="hud">
+      <div class="sigil">🏮</div>
+      <h1>Lanternfall<small>Duel of the Nine Bells</small></h1>
+      <div class="hud-stats">
+        <div class="hud-stat"><b id="hud-turn">Turn 1</b><span>Round</span></div>
+        <div class="hud-stat"><b class="bells" id="hud-bells">🔔🔔🔔🔔○○○○○</b><span>Bells lit</span></div>
+        <div class="hud-stat"><b id="hud-score">0</b><span>Embers earned</span></div>
+      </div>
+    </header>
+
+    <section class="hero-row" id="enemy-hero">
+      <div class="portrait enemy">🎭</div>
+      <div class="hero-meta">
+        <div class="name">The Bellkeeper</div>
+        <div class="title">Rival of the Ninth Bell</div>
+      </div>
+      <div class="life-wrap">
+        <div class="life-label"><span>❤️ Life</span><b id="enemy-life-text">30 / 30</b></div>
+        <div class="life-bar"><div class="life-fill enemy" id="enemy-life-fill" style="width:100%"></div></div>
+      </div>
+      <div>
+        <div class="energy-label">Energy <span id="enemy-energy-text">0/0</span></div>
+        <div class="energy" id="enemy-energy"></div>
+      </div>
+      <div class="enemy-hand" id="enemy-hand" title="Bellkeeper's hand"></div>
+      <div class="piles">
+        <div class="pile"><span>Deck</span><b id="enemy-deck">24</b>🂠</div>
+        <div class="pile discard"><span>Spent</span><b id="enemy-discard">0</b>🕯️</div>
+      </div>
+    </section>
+
+    <section class="board" id="enemy-board" data-label="Bellkeeper's lanterns"></section>
+
+    <div class="divider">
+      <div class="rope"></div>
+      <div id="turn-banner">🏮 Your turn — light the bells!</div>
+      <div id="hint">Pick a card, or click a glowing creature to attack.</div>
+      <button class="ghost" id="btn-restart" title="Restart the duel (R)">↻ Restart</button>
+      <button class="action" id="btn-end" title="End your turn (Space)">End Turn ⏭</button>
+      <div class="rope"></div>
+    </div>
+
+    <section class="board" id="player-board" data-label="Your lanterns"></section>
+
+    <section class="hero-row" id="player-hero">
+      <div class="portrait">🦉</div>
+      <div class="hero-meta">
+        <div class="name">You, the Lamplighter</div>
+        <div class="title">Keeper of the First Flame</div>
+      </div>
+      <div class="life-wrap">
+        <div class="life-label"><span>❤️ Life</span><b id="player-life-text">30 / 30</b></div>
+        <div class="life-bar"><div class="life-fill player" id="player-life-fill" style="width:100%"></div></div>
+      </div>
+      <div>
+        <div class="energy-label">Energy <span id="player-energy-text">1/1</span></div>
+        <div class="energy" id="player-energy"></div>
+      </div>
+      <div class="piles">
+        <div class="pile"><span>Deck</span><b id="player-deck">24</b>🂠</div>
+        <div class="pile discard"><span>Spent</span><b id="player-discard">0</b>🕯️</div>
+      </div>
+    </section>
+
+    <section id="hand" aria-label="Your hand"></section>
+  </main>
+
+  <aside id="side">
+    <div class="panel" id="log">
+      <h2>📜 Combat Log</h2>
+      <div id="log-lines"></div>
+    </div>
+    <div class="panel">
+      <h2>🔍 Selected</h2>
+      <div id="detail">Hover or select a card to read it up close. Keys <b>1–7</b> pick a hand card, <b>Space</b> ends the turn, <b>Esc</b> cancels.</div>
+    </div>
+    <div class="panel">
+      <h2>🏆 Victory Rewards</h2>
+      <div class="reward-row"><span>🔔 Nine Bells lit</span><b>Champion</b></div>
+      <div class="reward-row"><span>✨ Golden Lantern skin</span><b>+250 embers</b></div>
+      <div class="reward-row"><span>🦋 Ember Moth foil</span><b>+120 embers</b></div>
+      <div class="reward-row"><span>🏮 Festival banner</span><b>Unlocked</b></div>
+    </div>
+    <div class="panel">
+      <h2>🕯️ Keywords</h2>
+      <div class="legend-row"><b>Rush</b> — attacks the turn it is played.</div>
+      <div class="legend-row"><b>Guard</b> — enemies must attack it first.</div>
+      <div class="legend-row"><b>Lifesteal</b> — its damage heals its hero.</div>
+      <div class="legend-row"><b>Suits</b> — 🔥 Ember · 🌊 Tide · 🌿 Leaf · ⭐ Star.</div>
+    </div>
+  </aside>
+</div>
+
+<div class="overlay" id="overlay-title">
+  <div class="overlay-card">
+    <div class="big-art">🏮🔔🏮</div>
+    <h1>Lanternfall</h1>
+    <div class="sub">Duel of the Nine Bells</div>
+    <p class="story">On the longest night of the year, the Bellkeeper has snuffed eight of the nine festival bells. You are the Lamplighter. Build a board of glowing creatures, trade blows under the lantern strings, and ring the Ninth Bell before your own light goes out.</p>
+    <div class="prize-strip">
+      <span>🃏 28 original cards</span><span>🔥🌊🌿⭐ Four lantern suits</span>
+      <span>🎭 Cunning AI rival</span><span>🏆 Rewards for victory</span>
+    </div>
+    <div class="overlay-btns">
+      <button class="action" id="btn-play">▶ Light the First Lantern</button>
+      <button class="ghost" id="btn-how">📖 How to Play</button>
+    </div>
+    <div class="rules" id="how-rules" hidden>
+      <p><b>Goal:</b> bring the Bellkeeper from 30 life to 0 before he does the same to you.</p>
+      <p><b>Energy:</b> you gain one more energy crystal each turn (up to 8). Cards cost energy, shown in the blue gem.</p>
+      <p><b>Creatures:</b> play up to 4 on your board. They wake next turn unless they have <b>Rush</b>. Click a glowing creature, then click an enemy creature or the Bellkeeper himself.</p>
+      <p><b>Guard</b> creatures must be attacked first. <b>Lifesteal</b> heals its hero for the damage dealt.</p>
+      <p><b>Spells</b> burn, mend, inspire and draw. Keys <b>1–7</b> select a hand card, <b>Space</b> ends your turn, <b>R</b> restarts.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-end">
+  <div class="overlay-card">
+    <div class="big-art" id="end-art">🔔</div>
+    <h1 id="end-title">Victory!</h1>
+    <div class="sub" id="end-sub">The Nine Bells Ring Again</div>
+    <p class="story" id="end-story"></p>
+    <div class="prize-strip" id="end-prizes"></div>
+    <div class="overlay-btns">
+      <button class="action" id="btn-again">↻ Duel Again</button>
+      <button class="ghost" id="btn-title">🏮 Back to Title</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Lanternfall: Duel of the Nine Bells — an original lantern-lit card battler.
+   Single file, no network, no external assets. All names, art (emoji + CSS)
+   and flavor text were written for this game. */
+
+/* ---------- deterministic RNG (seeded so screenshot shots are stable) ---------- */
+const params = new URLSearchParams(location.search);
+let rngState = (parseInt(params.get("seed") || "7", 10) >>> 0) || 7;
+function rand() {
+  rngState ^= rngState << 13; rngState >>>= 0;
+  rngState ^= rngState >> 17;
+  rngState ^= rngState << 5; rngState >>>= 0;
+  return rngState / 4294967296;
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ---------- card pool: 28 original cards across four lantern suits ---------- */
+const SUITS = {
+  ember: { icon: "🔥", label: "Ember", color: "#ff7a45", bg: "#6e2b1d" },
+  tide:  { icon: "🌊", label: "Tide",  color: "#4fd2e8", bg: "#174a63" },
+  leaf:  { icon: "🌿", label: "Leaf",  color: "#8fe07a", bg: "#2c5a2e" },
+  star:  { icon: "⭐", label: "Star",  color: "#c9a7ff", bg: "#46306e" },
+};
+const RARITY = { common: "◆", rare: "◆◆", epic: "◆◆◆", legendary: "★" };
+
+const POOL = [
+  // Ember — fast, fiery, aggressive
+  { id:"ember-moth", name:"Ember Moth", suit:"ember", kind:"creature", cost:1, atk:2, hp:1, rarity:"common", art:"🦋", kw:["Rush"], text:"Rush. A spark with wings and no patience.", flavor:"It has never once flown away from a flame." },
+  { id:"cinder-fox", name:"Cinder Fox", suit:"ember", kind:"creature", cost:2, atk:3, hp:2, rarity:"common", art:"🦊", kw:[], text:"Quick paws, quicker temper.", flavor:"Nine tails would be showing off. It settles for smoke." },
+  { id:"storm-kettle", name:"Storm Kettle", suit:"ember", kind:"creature", cost:3, atk:3, hp:4, rarity:"rare", art:"🫖", kw:[], text:"It whistles right before it charges.", flavor:"Tea is ready. So is trouble." },
+  { id:"bell-golem", name:"Bell Golem", suit:"ember", kind:"creature", cost:5, atk:4, hp:7, rarity:"epic", art:"🔔", kw:["Guard"], text:"Guard. Every step rings through the festival.", flavor:"Cast from the first bell that ever cracked." },
+  { id:"phoenix-lantern", name:"Phoenix Lantern", suit:"ember", kind:"creature", cost:7, atk:7, hp:6, rarity:"legendary", art:"🔥", kw:["Rush"], text:"Rush. The sky itself catches light.", flavor:"When it folds its wings, dawn comes early." },
+  { id:"spark-burst", name:"Spark Burst", suit:"ember", kind:"spell", cost:2, rarity:"common", art:"✨", effect:"damage", amount:3, text:"Deal 3 damage to any creature or hero.", flavor:"A firework with a grudge." },
+  { id:"festival-flare", name:"Festival Flare", suit:"ember", kind:"spell", cost:4, rarity:"rare", art:"🎆", effect:"damage", amount:5, text:"Deal 5 damage to any creature or hero.", flavor:"The whole street looks up. Then ducks." },
+  // Tide — sturdy, healing, patient
+  { id:"tide-lantern", name:"Tide Lantern", suit:"tide", kind:"creature", cost:1, atk:1, hp:3, rarity:"common", art:"🏮", kw:["Guard"], text:"Guard. It bobs where the river bends.", flavor:"Sailors swear it points home." },
+  { id:"paper-crane", name:"Paper Crane", suit:"tide", kind:"creature", cost:2, atk:2, hp:3, rarity:"common", art:"🕊️", kw:[], text:"Folded from a wish somebody meant.", flavor:"One thousand of these and the river grants a favour." },
+  { id:"moon-jelly", name:"Moon Jelly", suit:"tide", kind:"creature", cost:3, atk:2, hp:5, rarity:"rare", art:"🪼", kw:["Lifesteal"], text:"Lifesteal. Its glow mends what it stings.", flavor:"Half moonlight, half apology." },
+  { id:"harbour-turtle", name:"Harbour Turtle", suit:"tide", kind:"creature", cost:4, atk:2, hp:8, rarity:"rare", art:"🐢", kw:["Guard"], text:"Guard. The dock lanterns ride on its shell.", flavor:"It has never been late. It has never been early." },
+  { id:"leviathan-bell", name:"Leviathan Bell", suit:"tide", kind:"creature", cost:8, atk:8, hp:8, rarity:"legendary", art:"🐋", kw:["Guard"], text:"Guard. The deep tolls back.", flavor:"Fishermen hear it in their sleep, politely." },
+  { id:"lantern-mend", name:"Lantern Mend", suit:"tide", kind:"spell", cost:2, rarity:"common", art:"🩹", effect:"heal", amount:5, text:"Restore 5 life to your hero.", flavor:"New paper, fresh oil, steady hands." },
+  { id:"river-insight", name:"River Insight", suit:"tide", kind:"spell", cost:3, rarity:"rare", art:"🌊", effect:"draw", amount:2, text:"Draw 2 cards.", flavor:"The current always knows a shortcut." },
+  // Leaf — growing, buffing, resilient
+  { id:"sprout-sprite", name:"Sprout Sprite", suit:"leaf", kind:"creature", cost:1, atk:1, hp:2, rarity:"common", art:"🌱", kw:[], text:"Small, green, and entirely unbothered.", flavor:"It waters itself by giggling at rain." },
+  { id:"moss-badger", name:"Moss Badger", suit:"leaf", kind:"creature", cost:3, atk:3, hp:5, rarity:"common", art:"🦡", kw:[], text:"Its coat is a garden. Its mood is not.", flavor:"Do not pick the mushrooms. Seriously." },
+  { id:"firefly-swarm", name:"Firefly Swarm", suit:"leaf", kind:"creature", cost:2, atk:2, hp:2, rarity:"rare", art:"🪲", kw:["Rush"], text:"Rush. A hundred tiny lanterns, one bad idea.", flavor:"They spell rude words in the dark." },
+  { id:"old-orchard", name:"Old Orchard Keeper", suit:"leaf", kind:"creature", cost:5, atk:5, hp:6, rarity:"epic", art:"🌳", kw:["Lifesteal"], text:"Lifesteal. Roots remember every festival.", flavor:"It prunes arguments and branches alike." },
+  { id:"thorn-lantern", name:"Thorn Lantern", suit:"leaf", kind:"creature", cost:4, atk:4, hp:4, rarity:"rare", art:"🌹", kw:[], text:"Beautiful. Handle with gloves and respect.", flavor:"The roses insisted on the thorns." },
+  { id:"kindle-growth", name:"Kindle Growth", suit:"leaf", kind:"spell", cost:2, rarity:"common", art:"🌿", effect:"buff", amount:2, text:"Give a friendly creature +2/+2.", flavor:"Sunlight, but faster and with opinions." },
+  { id:"harvest-feast", name:"Harvest Feast", suit:"leaf", kind:"spell", cost:4, rarity:"rare", art:"🍎", effect:"heal", amount:8, text:"Restore 8 life to your hero.", flavor:"Nobody leaves the long table hungry." },
+  // Star — tricky, bright, high ceiling
+  { id:"moon-moth", name:"Moon Moth", suit:"star", kind:"creature", cost:2, atk:2, hp:2, rarity:"common", art:"🌙", kw:["Rush"], text:"Rush. It navigates by borrowed light.", flavor:"The moon does not mind. Probably." },
+  { id:"comet-cat", name:"Comet Cat", suit:"star", kind:"creature", cost:3, atk:4, hp:3, rarity:"rare", art:"🐱", kw:["Rush"], text:"Rush. Arrives before it decides to.", flavor:"Its tail leaves a trail of stardust and smugness." },
+  { id:"owl-astronomer", name:"Owl Astronomer", suit:"star", kind:"creature", cost:3, atk:2, hp:4, rarity:"rare", art:"🦉", kw:[], text:"It has charted every bell in the sky.", flavor:"'Hoo,' it says, meaning 'check your math.'" },
+  { id:"star-bell-warden", name:"Star Bell Warden", suit:"star", kind:"creature", cost:6, atk:6, hp:6, rarity:"epic", art:"⭐", kw:["Guard","Lifesteal"], text:"Guard, Lifesteal. It tolls for the falling stars.", flavor:"Each ring is a name remembered." },
+  { id:"ninth-bell", name:"The Ninth Bell", suit:"star", kind:"creature", cost:8, atk:9, hp:9, rarity:"legendary", art:"🛎️", kw:[], text:"When it rings, the whole valley holds its breath.", flavor:"Eight bells for the festival. One for the truth." },
+  { id:"starfall", name:"Starfall", suit:"star", kind:"spell", cost:5, rarity:"epic", art:"☄️", effect:"damage", amount:6, text:"Deal 6 damage to any creature or hero.", flavor:"Make a wish. Make it count." },
+  { id:"wish-lantern", name:"Wish Lantern", suit:"star", kind:"spell", cost:1, rarity:"common", art:"🎐", effect:"draw", amount:1, text:"Draw 1 card.", flavor:"Write the wish small. The sky reads fine print." },
+];
+const byId = Object.fromEntries(POOL.map((c) => [c.id, c]));
+let uidCounter = 1;
+function instantiate(def) {
+  return { ...def, kw: [...(def.kw || [])], uid: uidCounter++, curHp: def.hp || 0, maxHp: def.hp || 0, ready: false, attacked: false };
+}
+function buildDeck() {
+  const ids = [];
+  for (const c of POOL) { ids.push(c.id); if (c.rarity === "common" || c.rarity === "rare") ids.push(c.id); }
+  return shuffle(ids).slice(0, 30);
+}
+
+/* ---------- game state ---------- */
+const MAX_BOARD = 4, MAX_HAND = 7, START_LIFE = 30, MAX_ENERGY = 8;
+let S = null;
+function freshSide(isPlayer) {
+  return {
+    isPlayer, life: START_LIFE, maxLife: START_LIFE,
+    energy: 0, maxEnergy: 0, deck: buildDeck(), hand: [], board: [], discard: 0,
+  };
+}
+function newGame() {
+  uidCounter = 1;
+  S = {
+    turn: 1, phase: "player", over: false, embers: 0, bells: 4,
+    player: freshSide(true), enemy: freshSide(false),
+    selectedHand: -1, selectedCreature: null, pendingSpell: -1, log: [],
+  };
+  drawCards(S.player, 4, true);
+  drawCards(S.enemy, 4, true);
+  startTurn(S.player, true);
+  log("🏮 The festival duel begins. Light the Nine Bells!", "big");
+  log("You draw your opening hand. The Bellkeeper watches from the shadows.", "");
+  render();
+}
+function drawCards(side, n, silent) {
+  for (let i = 0; i < n; i++) {
+    if (side.deck.length === 0) {
+      side.life -= 1;
+      if (!silent) log(`🕯️ ${side.isPlayer ? "Your" : "The Bellkeeper's"} deck is empty — fatigue burns for 1.`, "bad");
+      continue;
+    }
+    const card = instantiate(byId[side.deck.pop()]);
+    if (side.hand.length >= MAX_HAND) {
+      side.discard++;
+      if (!silent) log(`🔥 ${side.isPlayer ? "Your" : "His"} hand is full — ${card.name} burns away.`, "bad");
+    } else {
+      side.hand.push(card);
+    }
+  }
+}
+function startTurn(side, first) {
+  side.maxEnergy = clamp(side.maxEnergy + 1, 1, MAX_ENERGY);
+  side.energy = side.maxEnergy;
+  for (const c of side.board) { c.ready = true; c.attacked = false; }
+  if (!first) drawCards(side, 1);
+}
+function log(msg, cls) {
+  S.log.push({ msg, cls: cls || "" });
+  if (S.log.length > 60) S.log.shift();
+}
+function bellsLit() {
+  return clamp(4 + Math.floor((START_LIFE - S.enemy.life) / 6), 0, 9);
+}
+
+/* ---------- sound: tiny WebAudio bleeps, no assets ---------- */
+let audioCtx = null;
+function bleep(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.16));
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (dur || 0.16));
+  } catch (e) { /* sound is optional */ }
+}
+function floatText(anchorEl, text, color) {
+  if (!anchorEl) return;
+  const r = anchorEl.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "dmg-float";
+  el.textContent = text;
+  el.style.left = (r.left + r.width / 2 - 18) + "px";
+  el.style.top = (r.top + 8) + "px";
+  el.style.color = color || "#ff8fa3";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+
+/* ---------- rendering ---------- */
+function suitStyle(card) {
+  const s = SUITS[card.suit];
+  return `--suit:${s.color};--cardbg:${s.bg}`;
+}
+function cardTypeLine(card) {
+  const s = SUITS[card.suit];
+  return `${s.icon} ${s.label} ${card.kind === "creature" ? "Creature" : "Spell"} · ${card.rarity}`;
+}
+function creatureHTML(c, side) {
+  const ready = side.isPlayer && S.phase === "player" && c.ready && !c.attacked && !S.over;
+  const classes = ["creature"];
+  if (ready) classes.push("ready");
+  if (!c.ready && side.isPlayer) classes.push("sleeping");
+  if (S.selectedCreature === c.uid) classes.push("selected");
+  if (isLegalTarget(c, side)) classes.push("targetable");
+  const kw = c.kw.map((k) => `<span class="kw">${k}</span>`).join("");
+  return `<button class="${classes.join(" ")}" style="${suitStyle(c)}" data-uid="${c.uid}" data-side="${side.isPlayer ? "player" : "enemy"}" title="${c.name} — ${c.text}">
+    <span class="cost-gem">${c.cost}</span>
+    <span class="rarity" style="color:${SUITS[c.suit].color}">${RARITY[c.rarity]}</span>
+    <div class="art">${c.art}</div>
+    <div class="cname">${c.name}</div>
+    <div class="ctype">${cardTypeLine(c)}</div>
+    <div class="keywords">${kw || '<span class="kw" style="opacity:.55">—</span>'}</div>
+    <div class="stats"><span class="atk" title="Attack">⚔ ${c.atk}</span><span class="hp ${c.curHp < c.maxHp ? "hurt" : ""}" title="Health">♥ ${c.curHp}</span></div>
+  </button>`;
+}
+function handCardHTML(c, i) {
+  const afford = c.cost <= S.player.energy && S.phase === "player" && !S.over;
+  const classes = ["hand-card"];
+  if (!afford) classes.push("unaffordable");
+  if (S.selectedHand === i || S.pendingSpell === i) classes.push("selected");
+  const stats = c.kind === "creature"
+    ? `<div class="stats"><span class="atk">⚔ ${c.atk}</span><span class="hp">♥ ${c.hp}</span></div>` : "";
+  const kwLine = c.kw && c.kw.length ? `<b>${c.kw.join(" · ")}.</b> ` : "";
+  return `<button class="${classes.join(" ")}" style="${suitStyle(c)}" data-hand="${i}" title="${c.name}">
+    <span class="cost-gem">${c.cost}</span>
+    <span class="key-hint">${i + 1}</span>
+    <div class="art">${c.art}</div>
+    <div class="cname">${c.name}</div>
+    <div class="ctype">${cardTypeLine(c)} ${RARITY[c.rarity]}</div>
+    <div class="text">${kwLine}${c.text}</div>
+    <div class="flavor">“${c.flavor}”</div>
+    ${stats}
+  </button>`;
+}
+function renderBoard(el, side) {
+  let html = "";
+  for (let i = 0; i < MAX_BOARD; i++) {
+    const c = side.board[i];
+    if (c) html += creatureHTML(c, side);
+    else {
+      const legal = side.isPlayer && S.selectedHand >= 0 &&
+        S.player.hand[S.selectedHand] && S.player.hand[S.selectedHand].kind === "creature";
+      html += `<div class="slot ${legal ? "legal" : ""}" data-slot="${i}">${legal ? "🏮<br>Place here" : "○ empty lantern ○"}</div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+function renderEnergy(el, side) {
+  let html = "";
+  for (let i = 0; i < MAX_ENERGY; i++) html += `<i class="${i < side.energy ? "on" : ""}"></i>`;
+  el.innerHTML = html;
+}
+function render() {
+  if (!S) return;
+  const p = S.player, e = S.enemy;
+  $("hud-turn").textContent = "Turn " + S.turn;
+  const bells = bellsLit();
+  $("hud-bells").textContent = "🔔".repeat(bells) + "○".repeat(9 - bells);
+  $("hud-score").textContent = S.embers;
+  $("enemy-life-text").textContent = `${Math.max(0, e.life)} / ${e.maxLife}`;
+  $("player-life-text").textContent = `${Math.max(0, p.life)} / ${p.maxLife}`;
+  $("enemy-life-fill").style.width = clamp(e.life / e.maxLife * 100, 0, 100) + "%";
+  $("player-life-fill").style.width = clamp(p.life / p.maxLife * 100, 0, 100) + "%";
+  $("enemy-energy-text").textContent = `${e.energy}/${e.maxEnergy}`;
+  $("player-energy-text").textContent = `${p.energy}/${p.maxEnergy}`;
+  renderEnergy($("enemy-energy"), e);
+  renderEnergy($("player-energy"), p);
+  $("enemy-deck").textContent = e.deck.length;
+  $("player-deck").textContent = p.deck.length;
+  $("enemy-discard").textContent = e.discard;
+  $("player-discard").textContent = p.discard;
+  $("enemy-hand").innerHTML = e.hand.map(() => `<div class="card-back">🏮</div>`).join("") ||
+    `<span style="color:var(--muted);font-size:13px">empty hand</span>`;
+  renderBoard($("enemy-board"), e);
+  renderBoard($("player-board"), p);
+  $("hand").innerHTML = p.hand.map(handCardHTML).join("") ||
+    `<div style="color:var(--muted);font-style:italic;padding:60px 0">Your hand is empty — end the turn to draw.</div>`;
+  $("log-lines").innerHTML = S.log.map((l) => `<p class="${l.cls}">${l.msg}</p>`).join("");
+  $("log-lines").scrollTop = $("log-lines").scrollHeight;
+  const banner = $("turn-banner"), hint = $("hint");
+  if (S.over) banner.textContent = p.life > 0 ? "🔔 The Nine Bells ring!" : "🕯️ The last lantern fades…";
+  else if (S.phase === "player") banner.textContent = `🏮 Your turn ${S.turn} — light the bells!`;
+  else banner.textContent = "🎭 The Bellkeeper is plotting…";
+  hint.textContent = currentHint();
+  $("btn-end").disabled = S.phase !== "player" || S.over;
+  bindBoardEvents();
+}
+function currentHint() {
+  if (S.over) return "The duel is decided. Duel again to relight the festival.";
+  if (S.phase !== "player") return "Watch his lanterns — Guard creatures block your path to his face.";
+  if (S.pendingSpell >= 0) {
+    const c = S.player.hand[S.pendingSpell];
+    return c ? `Choose a target for ${c.name} (${c.text}) — Esc cancels.` : "";
+  }
+  if (S.selectedHand >= 0) {
+    const c = S.player.hand[S.selectedHand];
+    if (c && c.kind === "creature") return `Click a glowing empty lantern slot to play ${c.name}.`;
+    if (c) return `Click again to cast ${c.name}, or Esc to cancel.`;
+  }
+  if (S.selectedCreature) return "Now click an enemy creature — or the Bellkeeper himself — to attack.";
+  const ready = S.player.board.filter((c) => c.ready && !c.attacked).length;
+  if (ready) return `${ready} creature${ready > 1 ? "s" : ""} ready to attack. Click one, then pick a target.`;
+  return "Pick a card from your hand, or press Space to end the turn.";
+}
+function showDetail(card) {
+  if (!card) return;
+  const stats = card.kind === "creature" ? ` ⚔️ ${card.atk} · ❤️ ${card.curHp !== undefined && card.maxHp ? card.curHp + "/" + card.maxHp : card.hp}` : "";
+  $("detail").innerHTML = `<b>${card.art} ${card.name}</b> — ${card.cost} energy${stats}<br>${cardTypeLine(card)}<br>${card.text}<br><i>“${card.flavor}”</i>`;
+}
+
+/* ---------- targeting rules ---------- */
+function guardsOf(side) { return side.board.filter((c) => c.kw.includes("Guard")); }
+function isLegalTarget(c, side) {
+  if (S.over || S.phase !== "player") return false;
+  if (S.pendingSpell >= 0) {
+    const spell = S.player.hand[S.pendingSpell];
+    if (!spell) return false;
+    if (spell.effect === "buff") return side.isPlayer;
+    if (spell.effect === "damage") return true;
+    return false;
+  }
+  if (S.selectedCreature && !side.isPlayer) {
+    const guards = guardsOf(S.enemy);
+    return guards.length === 0 || c.kw.includes("Guard");
+  }
+  return false;
+}
+
+/* ---------- combat ---------- */
+function damageCreature(target, amount, sourceSide, sourceName) {
+  target.curHp -= amount;
+  log(`💥 ${sourceName} hits ${target.name} for ${amount}.`, sourceSide.isPlayer ? "good" : "bad");
+  if (target.curHp <= 0) {
+    for (const side of [S.player, S.enemy]) {
+      const idx = side.board.findIndex((c) => c.uid === target.uid);
+      if (idx >= 0) {
+        side.board.splice(idx, 1);
+        side.discard++;
+        log(`🕯️ ${target.name} is snuffed out and drifts into the dark.`, side.isPlayer ? "bad" : "good");
+        if (!side.isPlayer) S.embers += 15 + target.cost * 5;
+      }
+    }
+  }
+}
+function damageHero(side, amount, sourceName) {
+  side.life -= amount;
+  log(`🔥 ${sourceName} strikes ${side.isPlayer ? "you" : "the Bellkeeper"} for ${amount}!`, side.isPlayer ? "bad" : "good");
+  if (!side.isPlayer) S.embers += amount * 10;
+  const el = side.isPlayer ? $("player-hero") : $("enemy-hero");
+  el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+  floatText(el, "-" + amount, "#ff8fa3");
+}
+function healHero(side, amount, sourceName) {
+  const before = side.life;
+  side.life = clamp(side.life + amount, 0, side.maxLife);
+  log(`💚 ${sourceName} restores ${side.life - before} life to ${side.isPlayer ? "you" : "the Bellkeeper"}.`, side.isPlayer ? "good" : "bad");
+  floatText(side.isPlayer ? $("player-hero") : $("enemy-hero"), "+" + (side.life - before), "#9fe870");
+}
+function checkEnd() {
+  if (S.over) return true;
+  if (S.enemy.life <= 0 || S.player.life <= 0) {
+    S.over = true;
+    const won = S.enemy.life <= 0 && S.player.life > 0;
+    if (won) { S.embers += 250; log("🔔🔔🔔 The Ninth Bell rings! The festival blazes back to life!", "big"); }
+    else log("🕯️ Your last lantern gutters out. The Bellkeeper bows in the dark.", "big");
+    render();
+    setTimeout(() => showEnd(won), 650);
+    return true;
+  }
+  return false;
+}
+function attack(attacker, attackerSide, target) {
+  // target: {creature} or {hero: side}
+  attacker.attacked = true;
+  attacker.ready = false;
+  bleep(220, 0.18, "sawtooth");
+  if (target.hero) {
+    damageHero(target.hero, attacker.atk, attacker.name);
+    if (attacker.kw.includes("Lifesteal")) healHero(attackerSide, attacker.atk, attacker.name);
+  } else {
+    const defender = target.creature;
+    const dealt = attacker.atk;
+    damageCreature(defender, dealt, attackerSide, attacker.name);
+    if (attacker.kw.includes("Lifesteal") && dealt > 0) healHero(attackerSide, dealt, attacker.name);
+    if (defender.curHp > 0 || S.player.board.includes(defender) || S.enemy.board.includes(defender)) {
+      // defender strikes back if it survived (still on a board)
+      const alive = S.player.board.includes(defender) || S.enemy.board.includes(defender);
+      if (alive) damageCreature(attacker, defender.atk, target.hero ? attackerSide : (attackerSide.isPlayer ? S.enemy : S.player), defender.name);
+    }
+  }
+  render();
+  checkEnd();
+}
+
+/* ---------- playing cards & spells ---------- */
+function playCreature(side, handIndex) {
+  const card = side.hand[handIndex];
+  if (!card || card.kind !== "creature") return false;
+  if (card.cost > side.energy) { if (side.isPlayer) log(`🪫 Not enough energy for ${card.name} (needs ${card.cost}).`, "bad"); return false; }
+  if (side.board.length >= MAX_BOARD) { if (side.isPlayer) log("🏮 Your board is full — four lanterns is the festival limit.", "bad"); return false; }
+  side.energy -= card.cost;
+  side.hand.splice(handIndex, 1);
+  card.ready = card.kw.includes("Rush");
+  card.attacked = false;
+  side.board.push(card);
+  log(`${card.art} ${side.isPlayer ? "You play" : "The Bellkeeper plays"} <b>${card.name}</b> (${card.atk}/${card.curHp})${card.kw.length ? " — " + card.kw.join(", ") : ""}.`, side.isPlayer ? "good" : "");
+  bleep(side.isPlayer ? 660 : 330, 0.14, "triangle");
+  return true;
+}
+function castSpell(side, handIndex, target) {
+  const card = side.hand[handIndex];
+  if (!card || card.kind !== "spell") return false;
+  if (card.cost > side.energy) { if (side.isPlayer) log(`🪫 Not enough energy for ${card.name} (needs ${card.cost}).`, "bad"); return false; }
+  side.energy -= card.cost;
+  side.hand.splice(handIndex, 1);
+  side.discard++;
+  log(`${card.art} ${side.isPlayer ? "You cast" : "The Bellkeeper casts"} <b>${card.name}</b>.`, side.isPlayer ? "good" : "");
+  bleep(880, 0.2, "sine");
+  const foe = side.isPlayer ? S.enemy : S.player;
+  if (card.effect === "damage") {
+    if (target && target.creature) damageCreature(target.creature, card.amount, side, card.name);
+    else damageHero(target && target.hero ? target.hero : foe, card.amount, card.name);
+  } else if (card.effect === "heal") {
+    healHero(side, card.amount, card.name);
+  } else if (card.effect === "draw") {
+    drawCards(side, card.amount);
+    log(`🃏 ${side.isPlayer ? "You draw" : "He draws"} ${card.amount} card${card.amount > 1 ? "s" : ""}.`, "");
+  } else if (card.effect === "buff") {
+    const t = target && target.creature;
+    if (t) {
+      t.atk += card.amount; t.curHp += card.amount; t.maxHp += card.amount;
+      log(`🌿 ${t.name} grows to ${t.atk}/${t.curHp}.`, side.isPlayer ? "good" : "bad");
+    }
+  }
+  render();
+  checkEnd();
+  return true;
+}
+function spellNeedsTarget(card) {
+  return card.effect === "damage" || card.effect === "buff";
+}
+
+/* ---------- player interaction ---------- */
+function clearSelection() {
+  S.selectedHand = -1; S.selectedCreature = null; S.pendingSpell = -1;
+}
+function onHandClick(i) {
+  if (S.phase !== "player" || S.over) return;
+  const card = S.player.hand[i];
+  if (!card) return;
+  showDetail(card);
+  if (card.cost > S.player.energy) { log(`🪫 ${card.name} costs ${card.cost} — you have ${S.player.energy} energy.`, "bad"); render(); return; }
+  if (card.kind === "creature") {
+    if (S.player.board.length >= MAX_BOARD) { log("🏮 Board full — attack or end the turn first.", "bad"); render(); return; }
+    if (S.selectedHand === i) { // second click plays it straight away
+      clearSelection();
+      playCreature(S.player, i);
+    } else {
+      clearSelection();
+      S.selectedHand = i;
+      bleep(520, 0.08, "sine");
+    }
+  } else if (spellNeedsTarget(card)) {
+    if (card.effect === "buff" && S.player.board.length === 0) {
+      log("🌿 Kindle Growth needs a friendly creature on the board.", "bad"); render(); return;
+    }
+    clearSelection();
+    S.pendingSpell = i;
+  } else {
+    clearSelection();
+    castSpell(S.player, i, null);
+  }
+  render();
+}
+function onCreatureClick(uid, sideName) {
+  const side = sideName === "player" ? S.player : S.enemy;
+  const c = side.board.find((x) => x.uid === uid);
+  if (!c) return;
+  showDetail(c);
+  if (S.phase !== "player" || S.over) { render(); return; }
+  // Resolve a pending spell target
+  if (S.pendingSpell >= 0) {
+    const spell = S.player.hand[S.pendingSpell];
+    if (spell && isLegalTarget(c, side)) {
+      const idx = S.pendingSpell;
+      clearSelection();
+      castSpell(S.player, idx, { creature: c });
+    } else {
+      log("🎯 That is not a legal target for this spell.", "bad");
+    }
+    render();
+    return;
+  }
+  // Attack with the selected creature
+  if (S.selectedCreature && !side.isPlayer) {
+    const attacker = S.player.board.find((x) => x.uid === S.selectedCreature);
+    if (attacker) {
+      if (!isLegalTarget(c, side)) {
+        log("🛡️ A Guard creature blocks the way — attack it first!", "bad");
+        render();
+        return;
+      }
+      S.selectedCreature = null;
+      attack(attacker, S.player, { creature: c });
+      return;
+    }
+  }
+  // Select one of your ready creatures
+  if (side.isPlayer) {
+    if (c.ready && !c.attacked) {
+      S.selectedCreature = S.selectedCreature === c.uid ? null : c.uid;
+      S.selectedHand = -1;
+      bleep(440, 0.08, "triangle");
+    } else if (c.attacked) {
+      log(`💤 ${c.name} has already attacked this turn.`, "");
+    } else {
+      log(`🌙 ${c.name} is still waking up — it can attack next turn (Rush creatures strike at once).`, "");
+    }
+  }
+  render();
+}
+function onHeroClick(sideName) {
+  if (S.phase !== "player" || S.over) return;
+  const side = sideName === "player" ? S.player : S.enemy;
+  if (S.pendingSpell >= 0) {
+    const spell = S.player.hand[S.pendingSpell];
+    if (spell && spell.effect === "damage") {
+      const idx = S.pendingSpell;
+      clearSelection();
+      castSpell(S.player, idx, { hero: side });
+    }
+    render();
+    return;
+  }
+  if (S.selectedCreature && !side.isPlayer) {
+    if (guardsOf(S.enemy).length > 0) {
+      log("🛡️ A Guard creature protects the Bellkeeper — deal with it first!", "bad");
+      render();
+      return;
+    }
+    const attacker = S.player.board.find((x) => x.uid === S.selectedCreature);
+    if (attacker) {
+      S.selectedCreature = null;
+      attack(attacker, S.player, { hero: S.enemy });
+    }
+  }
+}
+function bindBoardEvents() {
+  document.querySelectorAll(".creature").forEach((el) => {
+    el.addEventListener("click", () => onCreatureClick(parseInt(el.dataset.uid, 10), el.dataset.side));
+    el.addEventListener("mouseenter", () => {
+      const side = el.dataset.side === "player" ? S.player : S.enemy;
+      showDetail(side.board.find((x) => x.uid === parseInt(el.dataset.uid, 10)));
+    });
+  });
+  document.querySelectorAll(".hand-card").forEach((el) => {
+    el.addEventListener("click", () => onHandClick(parseInt(el.dataset.hand, 10)));
+    el.addEventListener("mouseenter", () => showDetail(S.player.hand[parseInt(el.dataset.hand, 10)]));
+  });
+  document.querySelectorAll(".slot.legal").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (S.selectedHand >= 0) {
+        const idx = S.selectedHand;
+        clearSelection();
+        playCreature(S.player, idx);
+        render();
+      }
+    });
+  });
+}
+
+/* ---------- the Bellkeeper AI ---------- */
+function aiTakeTurn() {
+  const e = S.enemy, p = S.player;
+  // 1) Play creatures, biggest affordable first.
+  const queue = [];
+  const planPlays = () => {
+    let again = true;
+    while (again) {
+      again = false;
+      const options = e.hand.filter((c) => c.kind === "creature" && c.cost <= e.energy && e.board.length < MAX_BOARD)
+        .sort((a, b) => b.cost - a.cost);
+      if (options.length) {
+        const c = options[0];
+        e.energy -= c.cost; e.board.push(c); e.hand.splice(e.hand.indexOf(c), 1);
+        c.ready = c.kw.includes("Rush"); c.attacked = false;
+        log(`${c.art} The Bellkeeper plays <b>${c.name}</b> (${c.atk}/${c.curHp})${c.kw.length ? " — " + c.kw.join(", ") : ""}.`, "");
+        again = true;
+      }
+    }
+  };
+  // Undo the planning mutations by rebuilding: easier to just execute plays live with timeouts.
+  // (planPlays already mutated state; convert queue into log/render refreshes.)
+  planPlays();
+  for (const c of e.board) {
+    if (!c._announced) { c._announced = true; }
+  }
+  // 2) Spells: burn a big threat or go face when close; heal when low; draw when hand is thin.
+  const spellQueue = [];
+  for (const c of [...e.hand]) {
+    if (c.kind !== "spell" || c.cost > e.energy) continue;
+    if (c.effect === "heal" && e.life <= 14) spellQueue.push(() => castSpell(e, e.hand.indexOf(c), null));
+    else if (c.effect === "draw" && e.hand.length <= 3) spellQueue.push(() => castSpell(e, e.hand.indexOf(c), null));
+    else if (c.effect === "damage") {
+      const threat = [...p.board].sort((a, b) => b.atk - a.atk)[0];
+      if (p.life <= c.amount) spellQueue.push(() => castSpell(e, e.hand.indexOf(c), { hero: p }));
+      else if (threat && threat.atk >= 4 && threat.curHp <= c.amount) spellQueue.push(() => castSpell(e, e.hand.indexOf(c), { creature: threat }));
+    } else if (c.effect === "buff" && e.board.length) {
+      const t = [...e.board].sort((a, b) => b.atk - a.atk)[0];
+      spellQueue.push(() => castSpell(e, e.hand.indexOf(c), { creature: t }));
+    }
+  }
+  // 3) Attacks: trade up when possible, respect Guard, otherwise go face.
+  const attackQueue = [];
+  for (const c of [...e.board]) {
+    if (!c.ready || c.attacked) continue;
+    attackQueue.push(() => {
+      if (S.over || !e.board.includes(c) || c.attacked) return;
+      const guards = guardsOf(p);
+      let target = null;
+      if (guards.length) {
+        target = { creature: [...guards].sort((a, b) => a.curHp - b.curHp)[0] };
+      } else {
+        const killable = p.board.filter((x) => x.curHp <= c.atk && x.atk >= 3)
+          .sort((a, b) => b.atk - a.atk)[0];
+        target = killable ? { creature: killable } : { hero: p };
+      }
+      attack(c, e, target);
+    });
+  }
+  const all = [...spellQueue, ...attackQueue];
+  let delay = 350;
+  render();
+  for (const fn of all) {
+    setTimeout(() => { if (!S.over) fn(); }, delay);
+    delay += 620;
+  }
+  setTimeout(() => {
+    if (S.over) return;
+    S.turn++;
+    S.phase = "player";
+    startTurn(p, false);
+    clearSelection();
+    log(`🏮 Turn ${S.turn} — your energy refills to ${p.maxEnergy}. Draw a card and strike!`, "big");
+    render();
+    checkEnd();
+  }, delay + 250);
+}
+function endPlayerTurn() {
+  if (S.phase !== "player" || S.over) return;
+  clearSelection();
+  S.phase = "enemy";
+  log("🎭 You lower your lantern. The Bellkeeper's turn…", "");
+  startTurn(S.enemy, S.turn === 1 && S.enemy.maxEnergy === 0);
+  render();
+  setTimeout(aiTakeTurn, 550);
+}
+
+/* ---------- end screens ---------- */
+function showEnd(won) {
+  $("end-art").textContent = won ? "🏮🔔🏮" : "🕯️🎭🕯️";
+  $("end-title").textContent = won ? "Victory!" : "Defeat";
+  $("end-sub").textContent = won ? "The Nine Bells Ring Again" : "The Bellkeeper Keeps the Dark";
+  $("end-story").textContent = won
+    ? `On turn ${S.turn}, your lanterns overwhelmed the Bellkeeper. All nine bells toll over the festival, paper cranes rise from the river, and the whole valley glows. You earned ${S.embers} embers.`
+    : `On turn ${S.turn}, your light faded to ${Math.max(0, S.player.life)} and the Bellkeeper folded his hands. The bells stay silent tonight — but a Lamplighter always relights. You earned ${S.embers} embers.`;
+  $("end-prizes").innerHTML = won
+    ? `<span>🔔 Nine Bells lit 9/9</span><span>✨ Golden Lantern skin</span><span>🦋 Ember Moth foil</span><span>💎 +${S.embers} embers</span><span>🏮 Festival banner unlocked</span>`
+    : `<span>🔔 Bells lit ${bellsLit()}/9</span><span>💎 +${S.embers} embers</span><span>🕯️ Try a Rush-heavy opening</span>`;
+  $("overlay-end").classList.add("show");
+  bleep(won ? 1046 : 196, 0.5, "triangle");
+}
+
+/* ---------- seeded screenshot states (?shot=battle|title|win|lose) ---------- */
+function putOnBoard(side, id, hp, ready) {
+  const c = instantiate(byId[id]);
+  if (hp !== undefined) c.curHp = hp;
+  c.ready = !!ready;
+  side.board.push(c);
+  return c;
+}
+function giveHand(side, ids) {
+  side.hand = ids.map((id) => instantiate(byId[id]));
+}
+function shotBattle() {
+  newGame();
+  S.turn = 6; S.phase = "player"; S.embers = 340;
+  S.player.life = 21; S.enemy.life = 17;
+  S.player.maxEnergy = 6; S.player.energy = 4;
+  S.enemy.maxEnergy = 6; S.enemy.energy = 2;
+  S.player.board = []; S.enemy.board = [];
+  putOnBoard(S.enemy, "bell-golem", 5, false);
+  putOnBoard(S.enemy, "moon-jelly", 3, false);
+  putOnBoard(S.enemy, "comet-cat", 3, false);
+  putOnBoard(S.enemy, "thorn-lantern", 2, false);
+  putOnBoard(S.player, "tide-lantern", 2, true);
+  putOnBoard(S.player, "cinder-fox", 2, true);
+  putOnBoard(S.player, "owl-astronomer", 4, true);
+  putOnBoard(S.player, "firefly-swarm", 1, true);
+  giveHand(S.player, ["ember-moth", "spark-burst", "paper-crane", "kindle-growth", "star-bell-warden", "river-insight"]);
+  giveHand(S.enemy, ["moon-moth", "festival-flare", "moss-badger", "wish-lantern", "harbour-turtle"]);
+  S.player.deck = S.player.deck.slice(0, 17);
+  S.enemy.deck = S.enemy.deck.slice(0, 15);
+  S.player.discard = 6; S.enemy.discard = 8;
+  S.log = [];
+  log("🎭 The Bellkeeper plays <b>Bell Golem</b> (4/7) — Guard.", "");
+  log("🦊 You play <b>Cinder Fox</b> (3/2).", "good");
+  log("💥 Comet Cat hits Tide Lantern for 4.", "bad");
+  log("✨ You cast <b>Spark Burst</b> — Thorn Lantern drops to 2 health.", "good");
+  log("💚 Moon Jelly's Lifesteal restores 2 life to the Bellkeeper.", "bad");
+  log("🔥 Firefly Swarm strikes the Bellkeeper for 2!", "good");
+  log("🏮 Turn 6 — your energy refills to 6. Draw a card and strike!", "big");
+  S.selectedCreature = S.player.board[1].uid;
+  render();
+  showDetail(S.player.hand[4]);
+}
+function shotEnd(won) {
+  shotBattle();
+  S.over = true;
+  if (won) { S.enemy.life = 0; S.player.life = 14; S.embers = 890; }
+  else { S.player.life = 0; S.enemy.life = 9; S.embers = 210; }
+  render();
+  showEnd(won);
+}
+
+/* ---------- wiring ---------- */
+$("btn-end").addEventListener("click", endPlayerTurn);
+$("btn-restart").addEventListener("click", () => { $("overlay-end").classList.remove("show"); newGame(); });
+$("enemy-hero").addEventListener("click", () => onHeroClick("enemy"));
+$("player-hero").addEventListener("click", () => onHeroClick("player"));
+$("btn-play").addEventListener("click", () => { $("overlay-title").classList.remove("show"); newGame(); bleep(784, 0.25, "triangle"); });
+$("btn-how").addEventListener("click", () => { $("how-rules").hidden = !$("how-rules").hidden; });
+$("btn-again").addEventListener("click", () => { $("overlay-end").classList.remove("show"); newGame(); });
+$("btn-title").addEventListener("click", () => {
+  $("overlay-end").classList.remove("show");
+  $("overlay-title").classList.add("show");
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === " " || ev.code === "Space") {
+    ev.preventDefault();
+    if ($("overlay-title").classList.contains("show")) $("btn-play").click();
+    else endPlayerTurn();
+  } else if (ev.key === "Escape") {
+    if (S) { clearSelection(); render(); }
+  } else if (ev.key === "r" || ev.key === "R") {
+    $("overlay-end").classList.remove("show");
+    $("overlay-title").classList.remove("show");
+    newGame();
+  } else if (/^[1-7]$/.test(ev.key)) {
+    onHandClick(parseInt(ev.key, 10) - 1);
+  }
+});
+
+/* ---------- boot ---------- */
+const shot = params.get("shot");
+if (shot === "battle") {
+  shotBattle();
+} else if (shot === "win") {
+  shotEnd(true);
+} else if (shot === "lose") {
+  shotEnd(false);
+} else if (shot === "title") {
+  shotBattle();
+  $("overlay-title").classList.add("show");
+  $("how-rules").hidden = false;
+} else {
+  shotBattle();
+  $("overlay-title").classList.add("show");
+}
+</script>
+</body>
+</html>
